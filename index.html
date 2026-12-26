@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#111922">
+    <meta name="description" content="My BMW — lokalny, demonstracyjny panel dla Twoich samochodów BMW.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="My BMW">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>My BMW</title>
+    <link rel="icon" href="assets/favicon.png" type="image/png" sizes="64x64">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" sizes="180x180">
+    <link rel="manifest" href="manifest.webmanifest">
+    <style>
+        :root {
+            color-scheme: dark;
+            --accent: #1687f8;
+            --accent-soft: rgba(22, 135, 248, .16);
+            --ink: #f1f4f6;
+            --muted: #aebbc5;
+            --line: rgba(204, 218, 226, .14);
+            --panel: #1b2731;
+            --surface: #293e4c;
+            --green: #39c98a;
+            --amber: #ffbf5b;
+        }
+        * { box-sizing: border-box; }
+        html, body { min-height: 100%; margin: 0; }
+        html { background: #10171e; }
+        body {
+            color: var(--ink);
+            background: linear-gradient(145deg, #10171e 0%, #18232d 52%, #10171e 100%);
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+        button, input, textarea { font: inherit; }
+        button { color: inherit; }
+        .app { min-height: 100vh; display: grid; grid-template-columns: 230px minmax(0, 1fr); }
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 28px 18px 20px;
+            border-right: 1px solid var(--line);
+            background: #18212a;
+        }
+        .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 28px; }
+        .brand img { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 9px; object-fit: cover; }
+        .brand-name { color: #fff; font-size: 19px; font-weight: 750; letter-spacing: .2px; line-height: 1; }
+        .brand-name span { display: block; margin-top: 5px; color: #91a5b4; font-size: 9px; font-weight: 700; letter-spacing: 2.4px; }
+        .nav-label { margin: 7px 12px 8px; color: #748897; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+        .nav-button {
+            width: 100%; height: 42px; margin: 4px 0; padding: 0 13px;
+            border: 0; border-radius: 12px; background: transparent; color: #c0cbd2;
+            text-align: left; font-size: 12px; font-weight: 650; cursor: pointer;
+            transition: background .15s, color .15s, transform .15s;
+        }
+        .nav-button:hover { background: rgba(255,255,255,.055); color: white; }
+        .nav-button.active { color: #fff; background: var(--accent); box-shadow: 0 8px 20px rgba(22,135,248,.2); }
+        .nav-icon { display: inline-grid; width: 27px; color: #aebbc5; font-size: 16px; vertical-align: -1px; }
+        .nav-button.active .nav-icon { color: white; }
+        .sidebar-divider { height: 1px; margin: 20px 8px; background: var(--line); }
+        .garage-mini { padding: 0 7px; }
+        .mini-car {
+            width: 100%; display: flex; align-items: center; gap: 9px; padding: 9px 8px;
+            border: 1px solid transparent; border-radius: 11px; background: transparent;
+            text-align: left; cursor: pointer;
+        }
+        .mini-car:hover, .mini-car.selected { border-color: #3b5365; background: #202e38; }
+        .mini-car-mark {
+            width: 30px; height: 30px; display: grid; place-items: center; flex: 0 0 auto;
+            border-radius: 9px; background: #23394a; color: #68b7ff; font-size: 16px;
+        }
+        .mini-car strong { display: block; color: #e8eef2; font-size: 10px; }
+        .mini-car small { display: block; margin-top: 3px; color: #8fa0ab; font-size: 9px; }
+        .sidebar-note { margin: 22px 10px 0; color: #71818d; font-size: 9px; line-height: 1.5; }
+        .main { min-width: 0; padding: 24px 28px 34px; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+        .eyebrow { margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+        h1 { margin: 0; font-size: 29px; letter-spacing: -.5px; }
+        .topbar-right { display: flex; align-items: center; gap: 12px; }
+        .today { color: #aebbc5; font-size: 11px; text-align: right; }
+        .avatar {
+            width: 42px; height: 42px; display: grid; place-items: center;
+            overflow: hidden; border: 1px solid #42515b; border-radius: 50%; background: #24333e;
+        }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .view[hidden] { display: none !important; }
+        .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin: 2px 0 15px; }
+        .page-heading h2 { margin: 0; font-size: 19px; }
+        .page-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+        .badge { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid #2e644f; border-radius: 999px; background: rgba(57,201,138,.09); color: #7de1b3; font-size: 9px; font-weight: 800; letter-spacing: .5px; white-space: nowrap; }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 9px rgba(57,201,138,.6); }
+        .hero {
+            position: relative; min-height: 278px; overflow: hidden; display: grid;
+            grid-template-columns: minmax(250px, .95fr) minmax(320px, 1.2fr); align-items: center;
+            gap: 8px; padding: 25px 28px; border: 1px solid #304658; border-radius: 20px;
+            background: radial-gradient(ellipse at 75% 55%, rgba(32,101,154,.25), transparent 49%), linear-gradient(120deg, #1d2b36, #15212b);
+            box-shadow: 0 16px 35px rgba(0,0,0,.15);
+        }
+        .hero::after { position: absolute; right: 12%; bottom: -128px; width: 360px; height: 210px; border-radius: 50%; background: rgba(31,128,209,.08); content: ""; filter: blur(2px); }
+        .hero-copy { position: relative; z-index: 1; }
+        .hero-overline { color: #82bfff; font-size: 10px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; }
+        .hero h2 { margin: 9px 0 4px; font-size: clamp(24px, 3vw, 35px); letter-spacing: -.9px; }
+        .hero-subtitle { color: #b6c4ce; font-size: 12px; }
+        .hero-specs { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 20px; }
+        .spec-chip { padding: 7px 9px; border: 1px solid #3b5261; border-radius: 8px; background: rgba(12,21,28,.32); color: #e2ebf1; font-size: 10px; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 19px; }
+        .vehicle-art { position: relative; z-index: 1; min-width: 0; }
+        .vehicle-art img { display: block; width: 100%; height: auto; max-height: 270px; border: 1px solid rgba(204,218,226,.12); border-radius: 13px; object-fit: cover; box-shadow: 0 18px 28px rgba(0,0,0,.24); }
+        .hero-switcher { display: flex; gap: 7px; margin-top: 15px; }
+        .switcher-dot { width: 22px; height: 4px; padding: 0; border: 0; border-radius: 4px; background: #425765; cursor: pointer; }
+        .switcher-dot.active { width: 34px; background: #56aefc; }
+        .button {
+            min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            padding: 8px 12px; border: 1px solid #465967; border-radius: 10px;
+            background: #2c404e; color: #f1f4f6; font-size: 10px; font-weight: 750;
+            cursor: pointer; transition: transform .12s, border-color .12s, background .12s;
+        }
+        .button:hover { border-color: #70bafa; background: #354a58; }
+        .button:active { transform: translateY(1px); }
+        .button.primary { border-color: var(--accent); background: var(--accent); color: white; }
+        .button.primary:hover { background: #3199ff; }
+        .button.subtle { background: transparent; }
+        .button.danger { border-color: #75434b; color: #ffb3b3; }
+        .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 13px; }
+        .metric, .panel, .car-card, .service-card, .trip-card {
+            border: 1px solid var(--line); border-radius: 15px; background: var(--panel);
+        }
+        .metric { min-height: 91px; padding: 14px 15px; }
+        .metric-label { color: #aebbc5; font-size: 10px; }
+        .metric-value { display: block; margin-top: 8px; color: #f1f4f6; font-size: 21px; font-weight: 750; letter-spacing: -.4px; }
+        .metric-note { display: block; margin-top: 3px; color: #81919d; font-size: 9px; }
+        .content-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(255px, .85fr); gap: 12px; margin-top: 13px; }
+        .panel { padding: 16px; }
+        .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+        .panel-heading h3 { margin: 0; font-size: 13px; }
+        .panel-heading span { color: var(--muted); font-size: 9px; }
+        .quick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .quick-control {
+            min-height: 62px; display: flex; align-items: center; gap: 10px; padding: 10px;
+            border: 1px solid #354957; border-radius: 11px; background: #202e38;
+        }
+        .quick-icon { width: 32px; height: 32px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 9px; background: #263d4f; color: #86c7ff; font-size: 16px; }
+        .quick-copy { min-width: 0; flex: 1; }
+        .quick-copy strong { display: block; font-size: 10px; }
+        .quick-copy span { display: block; margin-top: 4px; color: #8fa0ab; font-size: 9px; }
+        .toggle {
+            position: relative; width: 34px; height: 19px; flex: 0 0 auto; padding: 0;
+            border: 0; border-radius: 20px; background: #52616b; cursor: pointer;
+        }
+        .toggle::after { position: absolute; top: 3px; left: 3px; width: 13px; height: 13px; border-radius: 50%; background: white; content: ""; transition: transform .15s; }
+        .toggle.on { background: var(--accent); }
+        .toggle.on::after { transform: translateX(15px); }
+        .activity-list { display: grid; gap: 10px; }
+        .activity { display: flex; align-items: flex-start; gap: 9px; color: #cbd5dc; font-size: 10px; line-height: 1.45; }
+        .activity-icon { width: 25px; height: 25px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 8px; background: #263d4f; color: #81c5ff; }
+        .activity time { display: block; margin-top: 3px; color: #81919d; font-size: 9px; }
+        .demo-note { margin: 13px 1px 0; color: #82919b; font-size: 9px; line-height: 1.5; }
+        .fleet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .car-card { overflow: hidden; transition: transform .16s, border-color .16s; }
+        .car-card:hover { transform: translateY(-2px); border-color: #5482a4; }
+        .car-card-art { overflow: hidden; aspect-ratio: 1.78; background: #18242d; }
+        .car-card-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+        .car-card-body { padding: 15px; }
+        .car-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .car-card h3 { margin: 0; font-size: 16px; }
+        .car-card p { margin: 5px 0 0; color: #aebbc5; font-size: 10px; }
+        .car-card-specs { display: flex; flex-wrap: wrap; gap: 6px; margin: 13px 0; }
+        .car-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+        .car-card-footer span { color: #8fa0ab; font-size: 9px; }
+        .detail-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr); gap: 12px; }
+        .detail-hero { padding: 0; overflow: hidden; }
+        .detail-hero-art { overflow: hidden; background: #18242d; }
+        .detail-hero-art img { display: block; width: 100%; max-height: 260px; aspect-ratio: 1.78; object-fit: cover; }
+        .detail-hero-copy { padding: 4px 17px 17px; }
+        .detail-hero-copy h2 { margin: 0; font-size: 21px; }
+        .detail-hero-copy p { margin: 5px 0 0; color: #aebbc5; font-size: 10px; }
+        .detail-spec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .detail-spec { padding: 11px; border: 1px solid #354957; border-radius: 10px; background: #202e38; }
+        .detail-spec span { display: block; color: #93a2ad; font-size: 9px; }
+        .detail-spec strong { display: block; margin-top: 6px; font-size: 13px; }
+        .climate-box { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
+        .climate-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .climate-top strong { font-size: 11px; }
+        .climate-temp { color: #8dcaff; font-size: 19px; font-weight: 750; }
+        input[type="range"] { width: 100%; margin: 12px 0 4px; accent-color: var(--accent); }
+        .range-labels { display: flex; justify-content: space-between; color: #83929c; font-size: 9px; }
+        .control-stack { display: grid; gap: 8px; }
+        .control-row { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #354957; border-radius: 10px; background: #202e38; }
+        .control-row .quick-copy span { line-height: 1.4; }
+        .control-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+        .control-actions .button { width: 100%; }
+        .trip-layout { display: grid; grid-template-columns: minmax(245px, .72fr) minmax(0, 1.28fr); gap: 12px; }
+        .field { display: grid; gap: 6px; margin-bottom: 12px; }
+        .field label { color: #cbd5dc; font-size: 10px; font-weight: 700; }
+        .field input, .field textarea, .search-input {
+            width: 100%; min-height: 38px; padding: 9px 11px; border: 1px solid #40505c;
+            border-radius: 9px; outline: none; background: #202c36; color: #f1f4f6; font-size: 11px;
+        }
+        .field input:focus, .field textarea:focus, .search-input:focus { border-color: #58aef8; }
+        .field textarea { min-height: 75px; resize: vertical; }
+        .trip-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+        .trip-item:last-child { border-bottom: 0; }
+        .trip-item strong { display: block; font-size: 11px; }
+        .trip-item span { display: block; margin-top: 4px; color: #93a2ad; font-size: 9px; }
+        .trip-distance { flex: 0 0 auto; color: #8dcaff !important; font-size: 11px !important; font-weight: 700; }
+        .empty-state { padding: 26px 8px; color: #95a4ae; font-size: 10px; text-align: center; }
+        .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px 0; border-top: 1px solid var(--line); }
+        .setting-row strong { display: block; font-size: 10px; }
+        .setting-row span { display: block; margin-top: 4px; color: #8fa0ab; font-size: 9px; line-height: 1.4; }
+        .toast { position: fixed; right: 22px; bottom: 20px; z-index: 10; max-width: min(390px, calc(100vw - 32px)); padding: 12px 15px; border: 1px solid #42627a; border-radius: 11px; background: #202e38; color: #eaf5fc; font-size: 11px; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+        .toast[hidden] { display: none; }
+        .footer { margin-top: 18px; color: #71818d; font-size: 9px; line-height: 1.5; }
+        @media (max-width: 940px) {
+            .app { grid-template-columns: 205px minmax(0, 1fr); }
+            .main { padding: 22px 20px 30px; }
+            .hero { grid-template-columns: minmax(220px, .9fr) minmax(250px, 1.1fr); padding: 22px; }
+            .content-grid, .detail-layout { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 680px) {
+            .app { display: block; min-height: 100vh; padding-bottom: 65px; }
+            .sidebar { position: fixed; z-index: 5; top: auto; bottom: 0; width: 100%; height: 62px; overflow: visible; padding: 5px 7px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-right: 0; background: rgba(24,33,42,.97); backdrop-filter: blur(12px); }
+            .brand, .nav-label, .sidebar-divider, .garage-mini, .sidebar-note { display: none; }
+            .sidebar nav { display: flex; justify-content: space-around; height: 100%; gap: 2px; }
+            .nav-button { width: 20%; height: 51px; margin: 0; padding: 4px 1px; border-radius: 10px; text-align: center; font-size: 8px; }
+            .nav-icon { display: block; width: auto; margin-bottom: 3px; font-size: 16px; }
+            .main { padding: 17px 13px 26px; }
+            .topbar { margin-bottom: 17px; }
+            h1 { font-size: 24px; }
+            .eyebrow { font-size: 10px; }
+            .today { display: none; }
+            .avatar { width: 37px; height: 37px; }
+            .page-heading { align-items: center; }
+            .page-heading h2 { font-size: 16px; }
+            .page-heading p { max-width: 260px; font-size: 9px; }
+            .hero { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 17px; }
+            .hero-copy { order: 0; }
+            .vehicle-art { order: 1; margin: 7px -8px -4px; }
+            .hero h2 { font-size: 26px; }
+            .hero-specs { margin-top: 13px; }
+            .hero-actions { margin-top: 13px; }
+            .hero-switcher { margin-top: 11px; }
+            .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
+            .metric { min-height: 79px; padding: 11px; }
+            .metric-value { margin-top: 6px; font-size: 18px; }
+            .fleet-grid, .settings-grid, .trip-layout { grid-template-columns: 1fr; }
+            .car-card-art { min-height: 145px; }
+            .quick-list { gap: 7px; }
+            .quick-control { min-height: 59px; gap: 7px; padding: 8px; }
+            .quick-icon { width: 28px; height: 28px; font-size: 14px; }
+            .quick-copy strong { font-size: 9px; }
+            .quick-copy span { font-size: 8px; }
+            .panel { padding: 13px; }
+            .badge { padding: 6px 8px; font-size: 8px; }
+            .control-actions { grid-template-columns: 1fr; }
+            .toast { right: 12px; bottom: 75px; }
+        }
+        @media (max-width: 360px) {
+            .nav-button { font-size: 7px; }
+            .quick-list { grid-template-columns: 1fr; }
+            .hero-specs { gap: 5px; }
+            .spec-chip { padding: 6px 7px; font-size: 9px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <aside class="sidebar" aria-label="Nawigacja aplikacji">
+            <div class="brand">
+                <img src="assets/my-bmw-logo.webp" alt="">
+                <div class="brand-name">my bmw<span>YOUR GARAGE</span></div>
+            </div>
+            <div class="nav-label">Panel</div>
+            <nav aria-label="Główne menu">
+                <button class="nav-button active" type="button" data-page="overview"><span class="nav-icon">⌂</span>Przegląd</button>
+                <button class="nav-button" type="button" data-page="cars"><span class="nav-icon">▱</span>Moje auta</button>
+                <button class="nav-button" type="button" data-page="detail"><span class="nav-icon">◉</span>Centrum auta</button>
+                <button class="nav-button" type="button" data-page="trips"><span class="nav-icon">↗</span>Podróże</button>
+                <button class="nav-button" type="button" data-page="settings"><span class="nav-icon">⚙</span>Ustawienia</button>
+            </nav>
+            <div class="sidebar-divider"></div>
+            <div class="nav-label">Twoja kolekcja</div>
+            <div class="garage-mini" id="sidebarCars"></div>
+            <p class="sidebar-note">My BMW to niezależny, lokalny projekt demonstracyjny. Nie łączy się z samochodem ani usługami BMW.</p>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <div class="eyebrow" id="topEyebrow">Twój garaż · wszystko w jednym miejscu</div>
+                    <h1 id="pageTitle">My BMW</h1>
+                </div>
+                <div class="topbar-right">
+                    <div class="today" id="todayLabel"></div>
+                    <div class="avatar"><img src="assets/my-bmw-logo.webp" alt="My BMW"></div>
+                </div>
+            </header>
+
+            <section class="view" id="overviewView">
+                <div class="page-heading">
+                    <div><h2>Witaj w swoim garażu</h2><p>Podsumowanie Twoich samochodów i ostatnich aktywności.</p></div>
+                    <div class="badge"><span class="dot"></span>GARAŻ GOTOWY</div>
+                </div>
+                <div class="hero" id="hero"></div>
+                <div class="metrics" id="metrics"></div>
+                <div class="content-grid">
+                    <section class="panel">
+                        <div class="panel-heading"><h3>Szybkie sterowanie</h3><span id="quickCarName"></span></div>
+                        <div class="quick-list" id="quickControls"></div>
+                    </section>
+                    <section class="panel">
+                        <div class="panel-heading"><h3>Ostatnie aktywności</h3><span>lokalnie</span></div>
+                        <div class="activity-list" id="activityList"></div>
+                    </section>
+                </div>
+                <p class="demo-note">Informacje i przełączniki w tej aplikacji są przykładową symulacją. Zmiany zapisują się tylko w tej przeglądarce.</p>
+            </section>
+
+            <section class="view" id="carsView" hidden>
+                <div class="page-heading">
+                    <div><h2>Twoje samochody</h2><p>Wybierz auto, aby zobaczyć jego kartę i lokalne funkcje demonstracyjne.</p></div>
+                    <div class="badge"><span class="dot"></span><span id="fleetCount">2 AUTA</span></div>
+                </div>
+                <div class="fleet-grid" id="fleetGrid"></div>
+                <p class="demo-note">Specyfikacje wyświetlają dane podane dla tego projektu. Panel nie jest oficjalną aplikacją BMW.</p>
+            </section>
+
+            <section class="view" id="detailView" hidden>
+                <div class="page-heading">
+                    <div><h2>Centrum auta</h2><p>Podgląd stanu i przyciski sterujące w trybie demo.</p></div>
+                    <button class="button subtle" type="button" data-action="back-to-cars">← Wróć do aut</button>
+                </div>
+                <div class="detail-layout" id="detailLayout"></div>
+                <p class="demo-note">Przyciski nie sterują prawdziwym zamkiem, silnikiem, światłami ani klimatyzacją.</p>
+            </section>
+
+            <section class="view" id="tripsView" hidden>
+                <div class="page-heading">
+                    <div><h2>Dziennik podróży</h2><p>Zapisuj własne trasy lokalnie, bez synchronizacji z autem.</p></div>
+                    <div class="badge"><span class="dot"></span>TYLKO TA PRZEGLĄDARKA</div>
+                </div>
+                <div class="trip-layout">
+                    <form class="panel" id="tripForm">
+                        <div class="panel-heading"><h3>Dodaj podróż</h3><span id="tripCarName"></span></div>
+                        <div class="field"><label for="tripDestination">Cel podróży</label><input id="tripDestination" name="destination" maxlength="60" required placeholder="np. Kraków"></div>
+                        <div class="field"><label for="tripDistance">Dystans (km)</label><input id="tripDistance" name="distance" type="number" min="0.1" max="9999" step="0.1" required placeholder="np. 42"></div>
+                        <div class="field"><label for="tripNote">Notatka (opcjonalnie)</label><textarea id="tripNote" name="note" maxlength="180" placeholder="Krótka notatka do trasy"></textarea></div>
+                        <button class="button primary" type="submit">＋ Zapisz podróż</button>
+                    </form>
+                    <section class="panel">
+                        <div class="panel-heading"><h3>Historia podróży</h3><button class="button subtle" type="button" data-action="clear-trips">Wyczyść listę</button></div>
+                        <div id="tripList"></div>
+                    </section>
+                </div>
+            </section>
+
+            <section class="view" id="settingsView" hidden>
+                <div class="page-heading">
+                    <div><h2>Ustawienia</h2><p>Ustawienia tej demonstracyjnej aplikacji i jej danych lokalnych.</p></div>
+                </div>
+                <div class="settings-grid">
+                    <section class="panel">
+                        <div class="panel-heading"><h3>Preferencje aplikacji</h3></div>
+                        <div class="setting-row"><div><strong>Zapamiętaj stan panelu</strong><span>Przechowuj wybór auta, przełączniki i dziennik podróży w tej przeglądarce.</span></div><button class="toggle on" id="saveToggle" type="button" role="switch" aria-checked="true" aria-label="Zapamiętywanie stanu"></button></div>
+                        <div class="setting-row"><div><strong>Dane aplikacji</strong><span>Usunięcie danych przywróci stany demonstracyjne.</span></div><button class="button danger" type="button" data-action="reset">Resetuj dane</button></div>
+                    </section>
+                    <section class="panel">
+                        <div class="panel-heading"><h3>O aplikacji</h3></div>
+                        <div class="detail-spec-grid">
+                            <div class="detail-spec"><span>Nazwa</span><strong>My BMW</strong></div>
+                            <div class="detail-spec"><span>Wersja</span><strong>1.0 · demo</strong></div>
+                            <div class="detail-spec"><span>Samochody</span><strong>2 zapisane</strong></div>
+                            <div class="detail-spec"><span>Połączenie z autem</span><strong>Brak</strong></div>
+                        </div>
+                        <p class="demo-note">Niezależna aplikacja demonstracyjna, niepowiązana z BMW AG. BMW i nazwy modeli należą do ich właścicieli.</p>
+                    </section>
+                </div>
+            </section>
+
+            <footer class="footer">My BMW · niezależny projekt demonstracyjny · nie jest oficjalnym produktem BMW i nie łączy się z pojazdami.</footer>
+        </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            var STORAGE_KEY = "my-bmw-demo-v1";
+            var cars = [
+                { id: "x4m", name: "BMW X4 M", shortName: "X4 M", year: "2015", power: "386 KM", engine: "3.0 benzyna", body: "Sportowy SUV", image: "assets/x4m-reference.jpg" },
+                { id: "m8", name: "BMW M8 Competition", shortName: "M8 Competition", year: "2021", power: "Competition", engine: "Benzyna", body: "Coupé", image: "assets/m8-competition.webp" }
+            ];
+            var pageTitles = {
+                overview: ["My BMW", "Twój garaż · wszystko w jednym miejscu"],
+                cars: ["Moje auta", "Twoja kolekcja · 2 samochody"],
+                detail: ["Centrum auta", "Szczegóły i sterowanie demonstracyjne"],
+                trips: ["Podróże", "Twój lokalny dziennik tras"],
+                settings: ["Ustawienia", "Preferencje aplikacji"]
+            };
+            var defaultState = {
+                selectedCar: "x4m",
+                saveEnabled: true,
+                controls: {
+                    x4m: { locked: true, engineOn: false, climateOn: false, lightsOn: false, trunkOpen: false, temperature: 21 },
+                    m8: { locked: true, engineOn: false, climateOn: false, lightsOn: false, trunkOpen: false, temperature: 21 }
+                },
+                trips: [],
+                activities: [
+                    { icon: "✓", message: "Garaż My BMW jest gotowy", time: "Teraz" },
+                    { icon: "▱", message: "Dodano 2 samochody do kolekcji", time: "Dzisiaj" }
+                ]
+            };
+            var state = loadState();
+            var activePage = "overview";
+            var toastTimer = null;
+            var toastNode = document.getElementById("toast");
+
+            function loadState() {
+                try {
+                    var stored = window.localStorage.getItem(STORAGE_KEY);
+                    if (!stored) return clone(defaultState);
+                    var parsed = JSON.parse(stored);
+                    if (!parsed || typeof parsed !== "object") return clone(defaultState);
+                    var fresh = clone(defaultState);
+                    fresh.selectedCar = parsed.selectedCar === "m8" ? "m8" : "x4m";
+                    fresh.saveEnabled = parsed.saveEnabled !== false;
+                    fresh.trips = Array.isArray(parsed.trips) ? parsed.trips.filter(function (trip) {
+                        return trip && typeof trip.destination === "string" && Number.isFinite(Number(trip.distance));
+                    }).slice(0, 40) : [];
+                    fresh.activities = Array.isArray(parsed.activities) ? parsed.activities.slice(0, 8) : fresh.activities;
+                    ["x4m", "m8"].forEach(function (id) {
+                        var old = parsed.controls && parsed.controls[id];
+                        if (!old || typeof old !== "object") return;
+                        fresh.controls[id].locked = old.locked !== false;
+                        fresh.controls[id].engineOn = old.engineOn === true;
+                        fresh.controls[id].climateOn = old.climateOn === true;
+                        fresh.controls[id].lightsOn = old.lightsOn === true;
+                        fresh.controls[id].trunkOpen = old.trunkOpen === true;
+                        var temperature = Number(old.temperature);
+                        if (Number.isFinite(temperature)) fresh.controls[id].temperature = Math.max(16, Math.min(30, temperature));
+                    });
+                    return fresh;
+                } catch (error) {
+                    window.setTimeout(function () { showToast("Nie udało się odczytać zapisanych danych. Panel działa w pamięci tej karty."); }, 0);
+                    return clone(defaultState);
+                }
+            }
+
+            function clone(value) {
+                return JSON.parse(JSON.stringify(value));
+            }
+
+            function persist() {
+                if (!state.saveEnabled) return;
+                try {
+                    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (error) {
+                    showToast("Nie udało się zapisać danych w tej przeglądarce.");
+                }
+            }
+
+            function escapeHtml(value) {
+                return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+            }
+
+            function getCar(id) {
+                return cars.filter(function (car) { return car.id === id; })[0] || cars[0];
+            }
+
+            function currentCar() {
+                return getCar(state.selectedCar);
+            }
+
+            function currentControls() {
+                return state.controls[currentCar().id];
+            }
+
+            function showToast(message) {
+                toastNode.textContent = message;
+                toastNode.hidden = false;
+                window.clearTimeout(toastTimer);
+                toastTimer = window.setTimeout(function () { toastNode.hidden = true; }, 2800);
+            }
+
+            function addActivity(icon, message) {
+                state.activities.unshift({ icon: icon, message: message, time: "Przed chwilą" });
+                state.activities = state.activities.slice(0, 8);
+            }
+
+            function carArt(car, compact) {
+                return '<img src="' + escapeHtml(car.image) + '" alt="' + escapeHtml(car.name) + ' — zdjęcie poglądowe" loading="lazy" decoding="async">';
+            }
+
+            function renderSidebar() {
+                document.getElementById("sidebarCars").innerHTML = cars.map(function (car) {
+                    return '<button class="mini-car ' + (car.id === state.selectedCar ? "selected" : "") + '" type="button" data-car="' + car.id + '">' +
+                        '<span class="mini-car-mark">M</span><span><strong>' + escapeHtml(car.name) + '</strong><small>' + car.year + ' · ' + escapeHtml(car.body) + '</small></span></button>';
+                }).join("");
+            }
+
+            function renderHero() {
+                var car = currentCar();
+                var controls = currentControls();
+                document.getElementById("hero").innerHTML =
+                    '<div class="hero-copy"><div class="hero-overline">Twój samochód · ' + escapeHtml(car.year) + '</div>' +
+                    '<h2>' + escapeHtml(car.name) + '</h2><div class="hero-subtitle">' + escapeHtml(car.body) + ' · ' + escapeHtml(car.engine) + '</div>' +
+                    '<div class="hero-specs"><span class="spec-chip">' + escapeHtml(car.power) + '</span><span class="spec-chip">' + escapeHtml(car.engine) + '</span><span class="spec-chip">' + car.year + '</span></div>' +
+                    '<div class="hero-actions"><button class="button primary" type="button" data-action="open-detail">Otwórz centrum auta&nbsp; →</button><button class="button" type="button" data-action="toggle-lock">' + (controls.locked ? "Zamknięte" : "Otwórz zamki") + '</button></div>' +
+                    '<div class="hero-switcher">' + cars.map(function (item) { return '<button class="switcher-dot ' + (item.id === car.id ? "active" : "") + '" type="button" data-car="' + item.id + '" aria-label="Wybierz ' + escapeHtml(item.name) + '"></button>'; }).join("") + '</div></div>' +
+                    '<div class="vehicle-art">' + carArt(car, false) + '</div>';
+            }
+
+            function renderMetrics() {
+                var controls = currentControls();
+                var active = [controls.engineOn, controls.climateOn, controls.lightsOn].filter(Boolean).length;
+                document.getElementById("metrics").innerHTML =
+                    '<div class="metric"><span class="metric-label">Samochody w garażu</span><strong class="metric-value">02</strong><span class="metric-note">Twoja kolekcja</span></div>' +
+                    '<div class="metric"><span class="metric-label">Wybrane auto</span><strong class="metric-value">' + escapeHtml(currentCar().shortName) + '</strong><span class="metric-note">' + currentCar().year + '</span></div>' +
+                    '<div class="metric"><span class="metric-label">Stan zamków</span><strong class="metric-value">' + (controls.locked ? "Zamknięte" : "Otwarte") + '</strong><span class="metric-note">lokalna symulacja</span></div>' +
+                    '<div class="metric"><span class="metric-label">Aktywne funkcje</span><strong class="metric-value">' + active + '</strong><span class="metric-note">w tym aucie · demo</span></div>';
+            }
+
+            function renderQuickControls() {
+                var controls = currentControls();
+                var entries = [
+                    ["locked", "♧", "Zamki", controls.locked ? "Zamknięte" : "Otwarte"],
+                    ["engineOn", "⏻", "Silnik", controls.engineOn ? "Włączony · demo" : "Wyłączony"],
+                    ["climateOn", "❄", "Klimatyzacja", controls.climateOn ? "Włączona · demo" : "Wyłączona"],
+                    ["lightsOn", "☼", "Światła", controls.lightsOn ? "Włączone · demo" : "Wyłączone"]
+                ];
+                document.getElementById("quickCarName").textContent = currentCar().shortName;
+                document.getElementById("quickControls").innerHTML = entries.map(function (entry) {
+                    var on = entry[0] === "locked" ? !controls.locked : controls[entry[0]];
+                    return '<div class="quick-control"><span class="quick-icon">' + entry[1] + '</span><span class="quick-copy"><strong>' + entry[2] + '</strong><span>' + entry[3] + '</span></span>' +
+                        '<button class="toggle ' + (on ? "on" : "") + '" type="button" role="switch" aria-checked="' + on + '" aria-label="' + entry[2] + '" data-toggle="' + entry[0] + '"></button></div>';
+                }).join("");
+            }
+
+            function renderActivity() {
+                document.getElementById("activityList").innerHTML = state.activities.slice(0, 4).map(function (item) {
+                    return '<div class="activity"><span class="activity-icon">' + escapeHtml(item.icon) + '</span><span>' + escapeHtml(item.message) + '<time>' + escapeHtml(item.time) + '</time></span></div>';
+                }).join("");
+            }
+
+            function renderFleet() {
+                document.getElementById("fleetGrid").innerHTML = cars.map(function (car) {
+                    var controls = state.controls[car.id];
+                    return '<article class="car-card"><div class="car-card-art">' + carArt(car, true) + '</div><div class="car-card-body">' +
+                        '<div class="car-card-top"><div><h3>' + escapeHtml(car.name) + '</h3><p>' + escapeHtml(car.body) + ' · rocznik ' + car.year + '</p></div><span class="badge"><span class="dot"></span>W GARAŻU</span></div>' +
+                        '<div class="car-card-specs"><span class="spec-chip">' + escapeHtml(car.power) + '</span><span class="spec-chip">' + escapeHtml(car.engine) + '</span></div>' +
+                        '<div class="car-card-footer"><span>' + (controls.locked ? "♧ Zamknięte" : "♧ Otwarte") + ' · stan demo</span><button class="button primary" type="button" data-car="' + car.id + '" data-open-car="true">Zobacz auto&nbsp; →</button></div></div></article>';
+                }).join("");
+            }
+
+            function renderDetail() {
+                var car = currentCar();
+                var controls = currentControls();
+                var conditions = [
+                    ["Nadwozie", escapeHtml(car.body)],
+                    ["Rocznik", escapeHtml(car.year)],
+                    ["Moc", escapeHtml(car.power)],
+                    ["Silnik", escapeHtml(car.engine)],
+                    ["Zamki", controls.locked ? "Zamknięte · demo" : "Otwarte · demo"],
+                    ["Silnik", controls.engineOn ? "Włączony · demo" : "Wyłączony"]
+                ];
+                var controlRows = [
+                    ["locked", "♧", "Zamki", controls.locked ? "Samochód zamknięty w symulacji" : "Samochód otwarty w symulacji", !controls.locked],
+                    ["engineOn", "⏻", "Silnik", controls.engineOn ? "Praca · stan demonstracyjny" : "Wyłączony · stan demonstracyjny", controls.engineOn],
+                    ["climateOn", "❄", "Klimatyzacja", controls.climateOn ? "Aktywna · ustawiona temperatura" : "Nieaktywna · sterowanie demo", controls.climateOn],
+                    ["lightsOn", "☼", "Światła", controls.lightsOn ? "Włączone · stan demonstracyjny" : "Wyłączone · stan demonstracyjny", controls.lightsOn],
+                    ["trunkOpen", "▱", "Bagażnik", controls.trunkOpen ? "Otwarty · stan demonstracyjny" : "Zamknięty · stan demonstracyjny", controls.trunkOpen]
+                ];
+                document.getElementById("detailLayout").innerHTML =
+                    '<section class="panel detail-hero"><div class="detail-hero-art">' + carArt(car, true) + '</div><div class="detail-hero-copy"><h2>' + escapeHtml(car.name) + '</h2><p>' + escapeHtml(car.body) + ' · ' + escapeHtml(car.engine) + '</p></div></section>' +
+                    '<section class="panel"><div class="panel-heading"><h3>Informacje o aucie</h3><span>Twoja konfiguracja</span></div><div class="detail-spec-grid">' +
+                    conditions.map(function (entry) { return '<div class="detail-spec"><span>' + entry[0] + '</span><strong>' + entry[1] + '</strong></div>'; }).join("") +
+                    '</div><div class="climate-box"><div class="climate-top"><strong>Temperatura klimatyzacji · demo</strong><span class="climate-temp">' + controls.temperature + '°</span></div>' +
+                    '<input id="temperatureRange" type="range" min="16" max="30" value="' + controls.temperature + '" aria-label="Temperatura klimatyzacji">' +
+                    '<div class="range-labels"><span>16°</span><span>30°</span></div></div></section>' +
+                    '<section class="panel"><div class="panel-heading"><h3>Sterowanie</h3><span>symulacja lokalna</span></div><div class="control-stack">' +
+                    controlRows.map(function (entry) { return '<div class="control-row"><span class="quick-icon">' + entry[1] + '</span><span class="quick-copy"><strong>' + entry[2] + '</strong><span>' + entry[3] + '</span></span><button class="toggle ' + (entry[4] ? "on" : "") + '" type="button" role="switch" aria-checked="' + entry[4] + '" aria-label="' + entry[2] + '" data-toggle="' + entry[0] + '"></button></div>'; }).join("") +
+                    '</div><div class="control-actions"><button class="button primary" type="button" data-action="toggle-lock">' + (controls.locked ? "Otwórz zamki" : "Zamknij auto") + '</button><button class="button" type="button" data-action="toggle-engine">' + (controls.engineOn ? "Wyłącz silnik demo" : "Uruchom silnik demo") + '</button></div></section>';
+            }
+
+            function renderTrips() {
+                document.getElementById("tripCarName").textContent = currentCar().shortName;
+                if (!state.trips.length) {
+                    document.getElementById("tripList").innerHTML = '<div class="empty-state">Nie zapisano jeszcze podróży. Dodaj pierwszą trasę w formularzu.</div>';
+                    return;
+                }
+                document.getElementById("tripList").innerHTML = state.trips.map(function (trip, index) {
+                    return '<div class="trip-item"><div><strong>' + escapeHtml(trip.destination) + ' · ' + escapeHtml(trip.car) + '</strong><span>' + escapeHtml(trip.date) + (trip.note ? " · " + escapeHtml(trip.note) : "") + '</span></div><span class="trip-distance">' + Number(trip.distance).toLocaleString("pl-PL") + ' km</span><button class="button subtle" type="button" data-remove-trip="' + index + '" aria-label="Usuń trasę">×</button></div>';
+                }).join("");
+            }
+
+            function renderSettings() {
+                var toggle = document.getElementById("saveToggle");
+                toggle.classList.toggle("on", state.saveEnabled);
+                toggle.setAttribute("aria-checked", String(state.saveEnabled));
+            }
+
+            function renderAll() {
+                renderSidebar();
+                renderHero();
+                renderMetrics();
+                renderQuickControls();
+                renderActivity();
+                renderFleet();
+                renderDetail();
+                renderTrips();
+                renderSettings();
+                document.getElementById("fleetCount").textContent = cars.length + " AUTA";
+                document.querySelectorAll(".view").forEach(function (view) { view.hidden = view.id !== activePage + "View"; });
+                document.querySelectorAll(".nav-button").forEach(function (button) { button.classList.toggle("active", button.dataset.page === activePage); });
+                document.getElementById("pageTitle").textContent = pageTitles[activePage][0];
+                document.getElementById("topEyebrow").textContent = pageTitles[activePage][1];
+            }
+
+            function setPage(page) {
+                if (!pageTitles[page]) return;
+                activePage = page;
+                renderAll();
+                window.scrollTo(0, 0);
+            }
+
+            function chooseCar(id, openDetail) {
+                if (id !== "x4m" && id !== "m8") return;
+                state.selectedCar = id;
+                persist();
+                renderAll();
+                if (openDetail) setPage("detail");
+            }
+
+            function toggleControl(name) {
+                var controls = currentControls();
+                if (!Object.prototype.hasOwnProperty.call(controls, name) || name === "temperature") return;
+                controls[name] = !controls[name];
+                var labels = {
+                    locked: controls.locked ? "Zamknięto auto w symulacji" : "Otworzono auto w symulacji",
+                    engineOn: controls.engineOn ? "Uruchomiono silnik w symulacji" : "Wyłączono silnik w symulacji",
+                    climateOn: controls.climateOn ? "Włączono klimatyzację demo" : "Wyłączono klimatyzację demo",
+                    lightsOn: controls.lightsOn ? "Włączono światła w symulacji" : "Wyłączono światła w symulacji",
+                    trunkOpen: controls.trunkOpen ? "Otworzono bagażnik w symulacji" : "Zamknięto bagażnik w symulacji"
+                };
+                addActivity("◉", currentCar().shortName + " · " + labels[name]);
+                persist();
+                renderAll();
+            }
+
+            document.addEventListener("click", function (event) {
+                var pageButton = event.target.closest("[data-page]");
+                if (pageButton) { setPage(pageButton.dataset.page); return; }
+                var carButton = event.target.closest("[data-car]");
+                if (carButton) { chooseCar(carButton.dataset.car, carButton.dataset.openCar === "true"); return; }
+                var toggle = event.target.closest("[data-toggle]");
+                if (toggle) { toggleControl(toggle.dataset.toggle); return; }
+                var removeTrip = event.target.closest("[data-remove-trip]");
+                if (removeTrip) {
+                    state.trips.splice(Number(removeTrip.dataset.removeTrip), 1);
+                    persist();
+                    renderTrips();
+                    showToast("Usunięto podróż z lokalnego dziennika.");
+                    return;
+                }
+                var actionButton = event.target.closest("[data-action]");
+                if (!actionButton) return;
+                var action = actionButton.dataset.action;
+                if (action === "open-detail") setPage("detail");
+                else if (action === "back-to-cars") setPage("cars");
+                else if (action === "toggle-lock") toggleControl("locked");
+                else if (action === "toggle-engine") toggleControl("engineOn");
+                else if (action === "clear-trips") {
+                    if (!state.trips.length) { showToast("Dziennik podróży jest już pusty."); return; }
+                    state.trips = [];
+                    persist();
+                    renderTrips();
+                    showToast("Wyczyszczono lokalny dziennik podróży.");
+                } else if (action === "reset") {
+                    if (!window.confirm("Przywrócić stany demo i usunąć zapisane podróże?")) return;
+                    state = clone(defaultState);
+                    persist();
+                    renderAll();
+                    showToast("Przywrócono domyślne dane demonstracyjne.");
+                }
+            });
+
+            document.addEventListener("input", function (event) {
+                if (event.target.id !== "temperatureRange") return;
+                currentControls().temperature = Number(event.target.value);
+                var label = document.querySelector(".climate-temp");
+                if (label) label.textContent = event.target.value + "°";
+                persist();
+            });
+
+            document.addEventListener("change", function (event) {
+                if (event.target.id === "temperatureRange") {
+                    addActivity("❄", currentCar().shortName + " · zmieniono temperaturę klimatyzacji demo");
+                    persist();
+                    renderMetrics();
+                    renderActivity();
+                }
+            });
+
+            document.getElementById("tripForm").addEventListener("submit", function (event) {
+                event.preventDefault();
+                var form = event.currentTarget;
+                var data = new FormData(form);
+                var destination = String(data.get("destination") || "").trim();
+                var distance = Number(data.get("distance"));
+                if (!destination || !Number.isFinite(distance) || distance <= 0 || distance > 9999) {
+                    showToast("Wpisz cel podróży i dystans od 0,1 do 9999 km.");
+                    return;
+                }
+                state.trips.unshift({
+                    destination: destination,
+                    distance: distance,
+                    note: String(data.get("note") || "").trim(),
+                    car: currentCar().shortName,
+                    date: new Date().toLocaleDateString("pl-PL")
+                });
+                state.trips = state.trips.slice(0, 40);
+                addActivity("↗", currentCar().shortName + " · dodano trasę do " + destination);
+                persist();
+                form.reset();
+                renderTrips();
+                renderActivity();
+                showToast("Zapisano podróż lokalnie.");
+            });
+
+            document.getElementById("saveToggle").addEventListener("click", function () {
+                state.saveEnabled = !state.saveEnabled;
+                if (state.saveEnabled) persist();
+                else {
+                    try { window.localStorage.removeItem(STORAGE_KEY); }
+                    catch (error) { showToast("Nie udało się usunąć zapisanych danych."); }
+                }
+                renderSettings();
+                showToast(state.saveEnabled ? "Zapamiętywanie stanu włączone." : "Zapamiętywanie stanu wyłączone.");
+            });
+
+            document.getElementById("todayLabel").textContent = new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+            renderAll();
+
+            if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+                window.addEventListener("load", function () {
+                    navigator.serviceWorker.register("service-worker.js").catch(function () {
+                        showToast("Tryb offline nie jest teraz dostępny; aplikacja działa online.");
+                    });
+                });
+            }
+        }());
+    </script>
+</body>
+</html>

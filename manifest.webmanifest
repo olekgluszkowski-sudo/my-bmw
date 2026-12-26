@@ -1,0 +1,25 @@
+{
+  "name": "My BMW",
+  "short_name": "My BMW",
+  "description": "Lokalny, demonstracyjny panel dla Twoich samochodów BMW.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10171e",
+  "theme_color": "#111922",
+  "icons": [
+    {
+      "src": "assets/my-bmw-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/my-bmw-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
